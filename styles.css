@@ -29,6 +29,10 @@ body {
   line-height: 1.55;
   overflow-x: hidden;
 }
+
+html {
+  overflow-x: hidden;
+}
 a { color: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; }
