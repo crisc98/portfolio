@@ -39,14 +39,27 @@
     }
   }
 
-  function youtubeLiteMarkup(videoId, title, poster = "") {
+  function youtubeStartFromEmbed(embed) {
+    try {
+      const url = new URL(embed, window.location.href);
+      const start = url.searchParams.get("start") || url.searchParams.get("t");
+      if (!start) return "";
+      const seconds = Number.parseInt(start.replace(/s$/i, ""), 10);
+      return Number.isFinite(seconds) && seconds > 0 ? String(seconds) : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function youtubeLiteMarkup(videoId, title, poster = "", start = "") {
     const safeId = escapeHtml(videoId);
     const safeTitle = escapeHtml(title);
+    const safeStart = escapeHtml(start);
     const posterSrc = poster || `https://i.ytimg.com/vi/${safeId}/maxresdefault.jpg`;
     const sdFallback = `https://i.ytimg.com/vi/${safeId}/sddefault.jpg`;
     const hqFallback = `https://i.ytimg.com/vi/${safeId}/hqdefault.jpg`;
     return `
-      <div class="youtube-lite" data-youtube-id="${safeId}" data-youtube-title="${safeTitle}">
+      <div class="youtube-lite" data-youtube-id="${safeId}" data-youtube-title="${safeTitle}"${safeStart ? ` data-youtube-start="${safeStart}"` : ""}>
         <img src="${escapeHtml(posterSrc)}" data-fallback-src="${escapeHtml(sdFallback)}" data-final-fallback-src="${escapeHtml(hqFallback)}" alt="${safeTitle} poster" loading="lazy" referrerpolicy="no-referrer">
         <div class="youtube-lite-overlay">
           <button class="youtube-lite-play" type="button" aria-label="Play ${safeTitle}">
@@ -247,7 +260,7 @@
     if (project.embed) {
       const youtubeId = youtubeIdFromEmbed(project.embed);
       if (youtubeId) {
-        return youtubeLiteMarkup(youtubeId, `${project.title} demo video`, project.poster);
+        return youtubeLiteMarkup(youtubeId, `${project.title} demo video`, project.poster, youtubeStartFromEmbed(project.embed));
       }
       return `<iframe src="${escapeHtml(project.embed)}" title="${title} demo video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
     }
@@ -434,6 +447,7 @@
     document.querySelectorAll(".hero-trailer-lite, .youtube-lite").forEach(trailer => {
       const button = trailer.querySelector(".hero-trailer-play, .youtube-lite-play");
       const videoId = trailer.dataset.youtubeId;
+      const start = trailer.dataset.youtubeStart;
       const title = trailer.dataset.youtubeTitle || "Warframe cinematic trailer";
 
       function loadEmbed() {
@@ -445,6 +459,7 @@
           rel: "0",
           modestbranding: "1"
         });
+        if (start) params.set("start", start);
         if (/^https?:$/.test(window.location.protocol)) {
           params.set("origin", window.location.origin);
         }

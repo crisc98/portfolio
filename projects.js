@@ -924,7 +924,7 @@ window.PORTFOLIO_PROJECTS = [
     year: "Devstream 187",
     featured: false,
     video: "",
-    embed: "https://www.youtube.com/embed/Y8paGTTgj_E",
+    embed: "https://www.youtube.com/embed/Y8paGTTgj_E?start=3138",
     poster: "",
     accent: "cyan",
     summary: "A Warframe devstream segment where I build an ability augment live, explain the implementation approach, and experiment directly in the engine.",
