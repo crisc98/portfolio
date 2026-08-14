@@ -3,6 +3,9 @@
 
   const projects = Array.isArray(window.PORTFOLIO_PROJECTS) ? window.PORTFOLIO_PROJECTS : [];
   const warframeOwnership = Array.isArray(window.WARFRAME_OWNERSHIP) ? window.WARFRAME_OWNERSHIP : [];
+  const warframeAbilities = window.WARFRAME_ABILITIES && typeof window.WARFRAME_ABILITIES === "object"
+    ? window.WARFRAME_ABILITIES
+    : {};
   const professionalGrid = document.getElementById("professional-grid");
   const personalProjectList = document.getElementById("personal-project-list");
 
@@ -73,10 +76,50 @@
     return `https://www-static.warframe.com/images/warframes/diorama/${warframeAssetSlug(item.name)}.webm`;
   }
 
+  function warframeAbilitiesForItem(item) {
+    return Array.isArray(warframeAbilities[item.name]) ? warframeAbilities[item.name] : [];
+  }
+
+  function warframeAbilityMediaUrl(item, ability) {
+    return ability?.video || warframeDioramaUrl(item);
+  }
+
+  function warframeAbilityIconUrl(ability) {
+    if (ability.icon) return ability.icon;
+    const filename = `${String(ability.name || "").replaceAll(" ", "")}130xWhite.png`;
+    return `https://wiki.warframe.com/Special:Redirect/file/${encodeURIComponent(filename)}`;
+  }
+
+  function warframeAbilitySide(item, ability) {
+    if (item.name !== "Sirius & Orion") return "";
+    const name = ability?.name || "";
+    if (["Gravitic Slash", "Astral Shell", "Event Horizon"].includes(name)) return "orion";
+    return "sirius";
+  }
+
+  function warframeVisibleAbilities(item, abilities, selectedAbility) {
+    if (item.name !== "Sirius & Orion") return abilities.map((ability, index) => ({ ability, index }));
+    const activeSide = warframeAbilitySide(item, selectedAbility) || "sirius";
+    const sideEntries = abilities
+      .map((ability, index) => ({ ability, index }))
+      .filter(entry => warframeAbilitySide(item, entry.ability) === activeSide && entry.ability.name !== "Celestial Clash");
+    const sharedEntry = abilities
+      .map((ability, index) => ({ ability, index }))
+      .find(entry => entry.ability.name === "Celestial Clash");
+    return sharedEntry ? [...sideEntries, sharedEntry] : sideEntries;
+  }
+
+  function warframeSiblingAbilityIndex(item, abilities, selectedAbility) {
+    if (item.name !== "Sirius & Orion") return -1;
+    const activeSide = warframeAbilitySide(item, selectedAbility) || "sirius";
+    const targetSide = activeSide === "sirius" ? "orion" : "sirius";
+    return abilities.findIndex(ability => warframeAbilitySide(item, ability) === targetSide);
+  }
+
   function warframeOwnershipMarkup() {
     const items = warframeOwnership.length ? warframeOwnership : [];
     const first = items[0] || {};
-    const detailMarkup = first.name ? warframeOwnershipDetailMarkup(first) : "";
+    const detailMarkup = first.name ? warframeOwnershipDetailMarkup(first, 0) : "";
     const groups = [
       ["kit", "New Warframes"],
       ["rework", "Reworks"]
@@ -114,30 +157,80 @@
         </button>`;
   }
 
-  function warframeOwnershipDetailMarkup(item) {
-    const link = item.url
-      ? `<a class="warframe-detail-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">View abilities <span aria-hidden="true">↗</span></a>`
-      : "";
+  function warframeOwnershipDetailMarkup(item, itemIndex) {
+    const abilities = warframeAbilitiesForItem(item);
+    const link = abilities.length
+      ? `<button class="warframe-detail-link warframe-abilities-open" type="button">View abilities</button>`
+      : item.url
+        ? `<a class="warframe-detail-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">View abilities <span aria-hidden="true">↗</span></a>`
+        : "";
     const release = item.release ? `<span class="warframe-detail-release">${escapeHtml(item.release)}</span>` : "";
     return `
+      <div class="warframe-detail-inner" data-warframe-index="${itemIndex}" data-warframe-view="summary">
       <video class="warframe-detail-bg" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
         <source src="${escapeHtml(warframeDioramaUrl(item))}" type="video/webm">
       </video>
       <div class="warframe-detail-shade" aria-hidden="true"></div>
       <div class="warframe-detail-content">
-        <div class="warframe-detail-heading">
-          <div>
-            <p class="warframe-detail-type">${escapeHtml(item.type)}</p>
-            <h4>${escapeHtml(item.name)}</h4>
+        <button class="warframe-detail-toggle" type="button" aria-label="Toggle ${escapeHtml(item.name)} description" aria-expanded="true">
+          <div class="warframe-detail-heading">
+            <div>
+              <p class="warframe-detail-type">${escapeHtml(item.type)}</p>
+              <h4>${escapeHtml(item.name)}</h4>
+            </div>
           </div>
-        </div>
-        <p>${escapeHtml(item.description)}</p>
+          <p class="warframe-detail-description">${escapeHtml(item.description)}</p>
+        </button>
         <div class="warframe-detail-actions">
           ${link}
           ${release}
         </div>
       </div>
+      </div>
       `;
+  }
+
+  function warframeAbilityDetailMarkup(item, itemIndex, abilityIndex = 0) {
+    const abilities = warframeAbilitiesForItem(item);
+    const ability = abilities[abilityIndex] || abilities[0];
+    if (!ability) return warframeOwnershipDetailMarkup(item, itemIndex);
+    const visibleAbilities = warframeVisibleAbilities(item, abilities, ability);
+    const abilityButtons = visibleAbilities.map(({ ability: entry, index }) => `
+      <button class="warframe-ability-button${entry === ability ? " active" : ""}" type="button" data-ability-index="${index}" aria-pressed="${entry === ability ? "true" : "false"}" aria-label="Show ${escapeHtml(entry.name)}" title="${escapeHtml(entry.name)}">
+        <img src="${escapeHtml(warframeAbilityIconUrl(entry))}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      </button>`).join("");
+    const siblingIndex = warframeSiblingAbilityIndex(item, abilities, ability);
+    const activeSide = warframeAbilitySide(item, ability);
+    const siblingLabel = activeSide === "sirius" ? "Show Orion abilities" : "Show Sirius abilities";
+    const swapButton = siblingIndex >= 0
+      ? `<button class="warframe-ability-swap" type="button" data-ability-index="${siblingIndex}" aria-label="${siblingLabel}" title="${siblingLabel}" data-tooltip="${siblingLabel}"><span aria-hidden="true">⇄</span></button>`
+      : "";
+    const poster = ability.poster ? ` poster="${escapeHtml(ability.poster)}"` : "";
+    return `
+      <div class="warframe-detail-inner" data-warframe-index="${itemIndex}" data-warframe-view="abilities" data-ability-index="${abilityIndex}">
+        <video class="warframe-detail-bg" autoplay muted loop playsinline preload="metadata"${poster} aria-hidden="true">
+          <source src="${escapeHtml(warframeAbilityMediaUrl(item, ability))}" type="video/webm">
+        </video>
+        <div class="warframe-detail-shade" aria-hidden="true"></div>
+        <button class="warframe-detail-back" type="button" aria-label="Back to ${escapeHtml(item.name)} overview"><span aria-hidden="true">←</span></button>
+        <div class="warframe-detail-content warframe-ability-content">
+          <button class="warframe-detail-toggle" type="button" aria-label="Toggle ${escapeHtml(ability.name)} description" aria-expanded="true">
+            <div class="warframe-detail-heading">
+              <h4>${escapeHtml(ability.name)}</h4>
+            </div>
+            <p class="warframe-detail-description">${escapeHtml(ability.description)}</p>
+          </button>
+          <div class="warframe-detail-actions">
+            <div class="warframe-ability-controls">
+              ${swapButton}
+              <div class="warframe-ability-strip" aria-label="${escapeHtml(item.name)} abilities">
+                ${abilityButtons}
+              </div>
+            </div>
+            ${item.url ? `<a class="warframe-detail-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">Official ability page <span aria-hidden="true">↗</span></a>` : ""}
+          </div>
+        </div>
+      </div>`;
   }
 
   function mediaMarkup(project, autoplayPreview = false) {
@@ -406,8 +499,18 @@
       const detail = explorer.querySelector(".warframe-detail");
       const tiles = [...explorer.querySelectorAll(".warframe-tile")];
 
-      explorer.querySelectorAll(".warframe-tile-icon img").forEach(image => {
-        image.addEventListener("error", () => {
+      function updateDetail(markup) {
+        if (!detail) return;
+        detail.innerHTML = markup;
+        detail.classList.remove("warframe-detail-updated");
+        void detail.offsetWidth;
+        detail.classList.add("warframe-detail-updated");
+      }
+
+      explorer.addEventListener("error", event => {
+        const image = event.target;
+        if (!(image instanceof HTMLImageElement)) return;
+        if (image.closest(".warframe-tile-icon")) {
           const tile = image.closest(".warframe-tile");
           const name = tile?.querySelector("strong")?.textContent || "?";
           const fallback = document.createElement("span");
@@ -415,7 +518,51 @@
           fallback.setAttribute("aria-hidden", "true");
           fallback.textContent = name.slice(0, 2).toUpperCase();
           image.replaceWith(fallback);
-        }, { once: true });
+          return;
+        }
+        if (image.closest(".warframe-ability-button")) {
+          const button = image.closest(".warframe-ability-button");
+          const label = button?.getAttribute("aria-label") || "?";
+          const fallback = document.createElement("span");
+          fallback.className = "warframe-ability-fallback";
+          fallback.setAttribute("aria-hidden", "true");
+          fallback.textContent = label.replace(/^Show\s+/i, "").slice(0, 2).toUpperCase();
+          image.replaceWith(fallback);
+        }
+      }, true);
+
+      detail?.addEventListener("click", event => {
+        const current = detail.querySelector(".warframe-detail-inner");
+        const itemIndex = Number(current?.dataset.warframeIndex ?? tiles.find(tile => tile.classList.contains("active"))?.dataset.warframeIndex);
+        const item = warframeOwnership[itemIndex];
+        if (!item) return;
+
+        const openButton = event.target.closest(".warframe-abilities-open");
+        if (openButton) {
+          updateDetail(warframeAbilityDetailMarkup(item, itemIndex, 0));
+          return;
+        }
+
+        const backButton = event.target.closest(".warframe-detail-back");
+        if (backButton) {
+          updateDetail(warframeOwnershipDetailMarkup(item, itemIndex));
+          return;
+        }
+
+        const toggleButton = event.target.closest(".warframe-detail-toggle");
+        if (toggleButton) {
+          const detailInner = toggleButton.closest(".warframe-detail-inner");
+          const collapsed = !detailInner?.classList.contains("description-collapsed");
+          detailInner?.classList.toggle("description-collapsed", collapsed);
+          toggleButton.setAttribute("aria-expanded", String(!collapsed));
+          return;
+        }
+
+        const abilityButton = event.target.closest(".warframe-ability-button, .warframe-ability-swap");
+        if (abilityButton) {
+          const abilityIndex = Number(abilityButton.dataset.abilityIndex);
+          updateDetail(warframeAbilityDetailMarkup(item, itemIndex, abilityIndex));
+        }
       });
 
       tiles.forEach(tile => {
@@ -429,10 +576,7 @@
             otherTile.classList.toggle("active", active);
             otherTile.setAttribute("aria-pressed", String(active));
           });
-          detail.innerHTML = warframeOwnershipDetailMarkup(item);
-          detail.classList.remove("warframe-detail-updated");
-          void detail.offsetWidth;
-          detail.classList.add("warframe-detail-updated");
+          updateDetail(warframeOwnershipDetailMarkup(item, index));
         });
       });
     });
@@ -444,4 +588,3 @@
   initYouTubeLiteEmbeds();
   initWarframeOwnership();
 })();
-

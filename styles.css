@@ -684,15 +684,20 @@ body {
 .warframe-detail {
   position: relative;
   align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   min-height: 430px;
-  padding: clamp(22px, 3vw, 34px);
   border: 1px solid rgba(174,194,216,.12);
   border-radius: 16px;
   background: #070b12;
   overflow: hidden;
+}
+
+.warframe-detail-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(22px, 3vw, 34px);
 }
 
 .warframe-detail-updated {
@@ -735,8 +740,31 @@ body {
   max-width: 640px;
 }
 
+.warframe-ability-content {
+  max-width: 620px;
+}
+
 .warframe-detail-heading {
   margin-bottom: 18px;
+  transition: margin 180ms ease;
+}
+
+.warframe-detail-toggle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.warframe-detail-toggle:focus-visible {
+  outline: 2px solid rgba(127,226,255,.75);
+  outline-offset: 6px;
+  border-radius: 8px;
 }
 
 .warframe-detail-type {
@@ -755,11 +783,26 @@ body {
   letter-spacing: -.035em;
 }
 
-.warframe-detail-content > p {
+.warframe-detail-description {
   margin: 0;
   color: #b8c5d2;
   font-size: 14px;
   line-height: 1.65;
+  max-height: 14em;
+  opacity: 1;
+  overflow: hidden;
+  transform: translateY(0);
+  transition: max-height 180ms ease, opacity 150ms ease, transform 180ms ease, margin 180ms ease;
+}
+
+.warframe-detail-inner.description-collapsed .warframe-detail-heading {
+  margin-bottom: 0;
+}
+
+.warframe-detail-inner.description-collapsed .warframe-detail-description {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(4px);
 }
 
 .warframe-detail-actions {
@@ -772,12 +815,21 @@ body {
 
 .warframe-detail-link {
   align-self: flex-start;
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.3);
+  background: transparent;
   color: var(--text);
+  font-family: inherit;
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
-  border-bottom: 1px solid rgba(255,255,255,.3);
   padding-bottom: 2px;
+  cursor: pointer;
+}
+
+.warframe-ability-content .warframe-detail-link {
+  align-self: flex-end;
 }
 
 .warframe-detail-release {
@@ -792,6 +844,142 @@ body {
 .warframe-detail-link:focus-visible {
   color: var(--project-accent);
   border-color: currentColor;
+}
+
+.warframe-detail-back {
+  position: absolute;
+  top: clamp(16px, 2vw, 22px);
+  left: clamp(16px, 2vw, 22px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 999px;
+  background: rgba(5,10,17,.18);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(3px);
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.warframe-detail-back span {
+  display: block;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+.warframe-detail-back:hover,
+.warframe-detail-back:focus-visible {
+  border-color: rgba(127,226,255,.55);
+  color: var(--project-accent);
+  background: rgba(7,18,28,.38);
+}
+
+.warframe-ability-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.warframe-ability-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: 0;
+}
+
+.warframe-ability-button,
+.warframe-ability-swap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px;
+  background: rgba(5,10,17,.68);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.warframe-ability-swap {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 18px;
+}
+
+.warframe-ability-content .warframe-detail-heading {
+  margin-bottom: 12px;
+}
+
+.warframe-ability-content h4 {
+  font-size: clamp(24px, 2.35vw, 32px);
+  letter-spacing: -.02em;
+}
+
+.warframe-ability-button:hover,
+.warframe-ability-button:focus-visible,
+.warframe-ability-button.active,
+.warframe-ability-swap:hover,
+.warframe-ability-swap:focus-visible {
+  border-color: rgba(127,226,255,.58);
+  background: rgba(127,226,255,.13);
+}
+
+.warframe-ability-button:focus-visible,
+.warframe-ability-swap:focus-visible {
+  outline: 2px solid rgba(127,226,255,.75);
+  outline-offset: 2px;
+}
+
+.warframe-ability-button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.warframe-ability-swap[data-tooltip]::after {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  content: attr(data-tooltip);
+  width: max-content;
+  max-width: 180px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  background: rgba(5,10,17,.94);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 5;
+}
+
+.warframe-ability-swap[data-tooltip]:hover::after,
+.warframe-ability-swap[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
+.warframe-ability-fallback {
+  color: var(--project-accent);
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .project-tags span {
@@ -1760,6 +1948,9 @@ body {
 
   .warframe-detail {
     min-height: 390px;
+  }
+
+  .warframe-detail-inner {
     padding: 20px;
   }
 
@@ -1774,6 +1965,11 @@ body {
     margin-top: 18px;
   }
 
+  .warframe-ability-controls,
+  .warframe-ability-strip {
+    justify-content: flex-start;
+  }
+
   .warframe-detail-release {
     max-width: none;
     text-align: left;
@@ -1782,5 +1978,26 @@ body {
   .warframe-detail h4 {
     font-size: clamp(26px, 9vw, 34px);
   }
-}
 
+  .warframe-detail-back {
+    top: 14px;
+    left: 14px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .warframe-ability-strip {
+    gap: 6px;
+  }
+
+  .warframe-ability-button,
+  .warframe-ability-swap {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .warframe-ability-content h4 {
+    font-size: clamp(22px, 7vw, 28px);
+  }
+}
